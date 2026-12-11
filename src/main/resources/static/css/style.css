@@ -1,0 +1,70 @@
+body {
+    background-color: #f4f7fb;
+    color: #1f2937;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: 0.3px;
+}
+
+.hero-banner {
+    background: linear-gradient(135deg, #0d6efd 0%, #2563eb 55%, #4f46e5 100%);
+    color: #ffffff;
+    border-radius: 1rem;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+}
+
+.card-clean {
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+    background-color: #ffffff;
+}
+
+.skill-badge {
+    display: inline-block;
+    padding: 0.45rem 0.9rem;
+    margin: 0.25rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    background-color: #e0ecff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.skill-badge-muted {
+    background-color: #f3f4f6;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+    font-weight: 500;
+}
+
+.resume-preview-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    max-height: 260px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.875rem;
+    color: #334155;
+}
+
+.step-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #e0ecff;
+    color: #1d4ed8;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}

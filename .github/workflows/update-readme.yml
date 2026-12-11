@@ -1,0 +1,115 @@
+name: Update README on Push
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-readme-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update-readme:
+    if: "(github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip ci]')) && github.actor != 'github-actions[bot]'"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update README.md
+        run: |
+          python3 - <<'EOF'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import re
+          import subprocess
+
+          START_MARKER = "<!-- AUTO-UPDATE:START -->"
+          END_MARKER = "<!-- AUTO-UPDATE:END -->"
+
+          def git(*args: str) -> str:
+              return subprocess.check_output(["git", *args], text=True, encoding="utf-8").strip()
+
+          def sanitize_md(text: str) -> str:
+              return text.replace("\r", " ").replace("\n", " ").strip()
+
+          push_date = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+          latest_message = sanitize_md(
+              git("log", "--grep=^docs: auto-update README", "--invert-grep", "-n", "1", "--pretty=format:%s")
+              or git("log", "-n", "1", "--pretty=format:%s")
+          )
+
+          raw_commits = git(
+              "log",
+              "--grep=^docs: auto-update README",
+              "--invert-grep",
+              "-n",
+              "5",
+              "--pretty=format:%h%x09%cs%x09%an%x09%s",
+          )
+          if not raw_commits:
+              raw_commits = git("log", "-n", "5", "--pretty=format:%h%x09%cs%x09%an%x09%s")
+
+          commit_lines = []
+          for line in raw_commits.splitlines():
+              parts = line.split("\t", 3)
+              if len(parts) == 4:
+                  sha, cdate, author, subject = parts
+                  commit_lines.append(f"- `{sha}` ({cdate}) — {sanitize_md(subject)} (*{sanitize_md(author)}*)")
+
+          commits_block = "\n".join(commit_lines) if commit_lines else "_No commits found._"
+
+          generated_section = "\n".join([
+              START_MARKER,
+              f"- **Latest Push Date:** {push_date}",
+              f"- **Latest Commit Message:** {latest_message}",
+              "",
+              "### 5 Most Recent Commits",
+              "",
+              commits_block,
+              END_MARKER,
+          ])
+
+          readme_path = Path("README.md")
+          if readme_path.exists():
+              existing = readme_path.read_text(encoding="utf-8")
+              pattern = re.compile(
+                  re.escape(START_MARKER) + r".*?" + re.escape(END_MARKER),
+                  flags=re.DOTALL,
+              )
+              if pattern.search(existing):
+                  updated = pattern.sub(lambda _: generated_section, existing, count=1)
+              else:
+                  suffix = "\n\n" if existing and not existing.endswith("\n\n") else ""
+                  if existing and existing.endswith("\n") and not existing.endswith("\n\n"):
+                      suffix = "\n"
+                  updated = f"{existing}{suffix}## Recent GitHub Activity\n\n{generated_section}\n"
+          else:
+              updated = f"# SkillBridge 2.0\n\n## Recent GitHub Activity\n\n{generated_section}\n"
+
+          readme_path.write_text(updated, encoding="utf-8", newline="\n")
+          EOF
+
+      - name: Commit and push updated README.md
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --quiet README.md; then
+            echo "No README changes to commit."
+            exit 0
+          fi
+
+          git add README.md
+          git commit -m "docs: auto-update README [skip ci]"
+          git pull --rebase origin "${GITHUB_REF_NAME:-main}"
+          git push
